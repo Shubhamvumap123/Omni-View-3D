@@ -12,11 +12,17 @@ async function initDB() {
     return;
   }
 
-  mongod = await MongoMemoryServer.create();
-  const uri = mongod.getUri();
-
-  await mongoose.connect(uri);
-  console.log('Connected to MongoDB Memory Server');
+  let uri;
+  if (process.env.MONGO_URI) {
+    uri = process.env.MONGO_URI;
+    await mongoose.connect(uri);
+    console.log('Connected to MongoDB');
+  } else {
+    mongod = await MongoMemoryServer.create();
+    uri = mongod.getUri();
+    await mongoose.connect(uri);
+    console.log('Connected to MongoDB Memory Server');
+  }
 
   gridfsBucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'fs' });
 }

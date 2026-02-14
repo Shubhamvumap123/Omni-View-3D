@@ -1,5 +1,8 @@
 const express = require('express');
+const fs = require('fs');
+const os = require('os');
 const cors = require('cors');
+const helmet = require('helmet');
 const multer = require('multer');
 const mongoose = require('mongoose');
 const { initDB, getGridFSBucket } = require('./db');
@@ -9,12 +12,15 @@ const { processStepFile } = require('./converter');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+app.use(helmet());
+app.use(cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173'
+}));
 app.use(express.json());
 
-// Multer setup (Memory storage for simplicity, stream to GridFS)
+// Multer setup (Disk storage to avoid OOM)
 const upload = multer({
-    storage: multer.memoryStorage(),
+    dest: os.tmpdir(), // Use system temp dir (writable in serverless)
     limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
 });
 
@@ -33,7 +39,7 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
             return res.status(400).json({ error: 'No file uploaded' });
         }
 
-        const { originalname, size, buffer } = req.file;
+        const { originalname, size, path: tempPath } = req.file;
         const ext = originalname.split('.').pop().toLowerCase();
 
         // Determine format
@@ -41,21 +47,36 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
         if (['stl', 'ply', '3mf', 'step', 'stp'].includes(ext)) {
             format = ext === 'stp' ? 'step' : ext;
         } else {
+            // Cleanup temp file
+            fs.unlink(tempPath, (err) => {
+                if (err) console.error('Failed to cleanup temp file:', err);
+            });
             return res.status(400).json({ error: 'Unsupported file format' });
         }
 
         const bucket = getGridFSBucket();
 
-        // Upload original file to GridFS
+        // Stream from disk to GridFS
+        const readStream = fs.createReadStream(tempPath);
         const uploadStream = bucket.openUploadStream(originalname, {
             metadata: { format, originalName: originalname }
         });
 
-        uploadStream.end(buffer);
+        readStream.pipe(uploadStream);
 
         await new Promise((resolve, reject) => {
-            uploadStream.on('finish', resolve);
-            uploadStream.on('error', reject);
+            uploadStream.on('finish', () => {
+                // Cleanup temp file after success
+                fs.unlink(tempPath, (err) => {
+                    if (err) console.error('Failed to cleanup temp file:', err);
+                });
+                resolve();
+            });
+            uploadStream.on('error', (err) => {
+                // Cleanup temp file on error
+                fs.unlink(tempPath, () => {});
+                reject(err);
+            });
         });
 
         const originalFileId = uploadStream.id;

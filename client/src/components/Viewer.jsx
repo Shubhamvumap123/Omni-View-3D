@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader';
 import * as THREE from 'three';
 import axios from 'axios';
-import { Eye, Ruler, MessageSquare, Loader as LoaderIcon } from 'lucide-react';
+import { Eye, Ruler, MessageSquare, Loader as LoaderIcon, AlertCircle } from 'lucide-react';
 
 function Model({ asset, url, onClick }) {
   const { format } = asset;
@@ -150,8 +150,16 @@ export default function Viewer({ asset }) {
         }
     };
 
+    if (asset.status === 'processing') {
+        return <div className="viewer-placeholder"><LoaderIcon className="spin" size={40} /> <p>Processing file... ({asset.format.toUpperCase()})</p></div>;
+    }
+
+    if (asset.status === 'failed') {
+         return <div className="viewer-placeholder"><AlertCircle size={40} color="red" /> <p>File processing failed.</p></div>;
+    }
+
     if (!fileId) {
-        return <div className="viewer-placeholder"><LoaderIcon className="spin" size={40} /> <p>Processing file...</p></div>;
+        return <div className="viewer-placeholder"><LoaderIcon className="spin" size={40} /> <p>Loading asset data...</p></div>;
     }
 
     return (

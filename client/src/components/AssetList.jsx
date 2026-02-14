@@ -26,31 +26,39 @@ export default function AssetList({ assets, selectedAsset, onSelect }) {
       }
   };
 
+  const isSelectable = (status) => status === 'ready';
+
   return (
     <div className="asset-list">
-      {assets.map(asset => (
-        <div
-          key={asset._id}
-          className={`asset-card ${selectedAsset && selectedAsset._id === asset._id ? 'active' : ''}`}
-          onClick={() => onSelect(asset)}
-        >
-          <div className="asset-icon">
-             <FileText size={24} color="#555" />
-          </div>
-          <div className="asset-details">
-              <div className="asset-title" title={asset.title}>{asset.title}</div>
-              <div className="asset-meta">
-                <span>{asset.format.toUpperCase()}</span>
-                <span>•</span>
-                <span>{(asset.fileSize / 1024).toFixed(1)} KB</span>
-              </div>
-              <div className="asset-date">{formatDate(asset.uploadDate)}</div>
-          </div>
-          <div className="asset-status" title={`Status: ${asset.status}`}>
-            {getStatusIcon(asset.status)}
-          </div>
-        </div>
-      ))}
+      {assets.map(asset => {
+        const selectable = isSelectable(asset.status);
+        return (
+          <button
+            key={asset._id}
+            className={`asset-card ${selectedAsset && selectedAsset._id === asset._id ? 'active' : ''} ${!selectable ? 'disabled' : ''}`}
+            onClick={() => selectable && onSelect(asset)}
+            disabled={!selectable}
+            type="button"
+            aria-disabled={!selectable}
+          >
+            <div className="asset-icon">
+               <FileText size={24} color={selectable ? "#555" : "#aaa"} />
+            </div>
+            <div className="asset-details">
+                <div className="asset-title" title={asset.title}>{asset.title}</div>
+                <div className="asset-meta">
+                  <span>{asset.format.toUpperCase()}</span>
+                  <span>•</span>
+                  <span>{(asset.fileSize / 1024).toFixed(1)} KB</span>
+                </div>
+                <div className="asset-date">{formatDate(asset.uploadDate)}</div>
+            </div>
+            <div className="asset-status" title={`Status: ${asset.status}`}>
+              {getStatusIcon(asset.status)}
+            </div>
+          </button>
+        );
+      })}
     </div>
   );
 }

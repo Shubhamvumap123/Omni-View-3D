@@ -198,12 +198,22 @@ body {
   background: white;
   cursor: pointer;
   transition: all 0.2s;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
 }
 
-.asset-card:hover {
+.asset-card:not(.disabled):hover {
   border-color: var(--primary);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
+}
+
+.asset-card.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #f9f9f9;
 }
 
 .asset-card.active {

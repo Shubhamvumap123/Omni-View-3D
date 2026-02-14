@@ -1,5 +1,6 @@
 const express = require('express');
 const fs = require('fs');
+const os = require('os');
 const cors = require('cors');
 const helmet = require('helmet');
 const multer = require('multer');
@@ -19,7 +20,7 @@ app.use(express.json());
 
 // Multer setup (Disk storage to avoid OOM)
 const upload = multer({
-    dest: 'uploads/',
+    dest: os.tmpdir(), // Use system temp dir (writable in serverless)
     limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
 });
 
